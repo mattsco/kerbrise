@@ -197,6 +197,7 @@ export async function getHealthStatus(): Promise<HealthReport> {
       "trigger_mark_approved_this_week",
       "trigger_mark_cancelled_this_week",
       "trigger_new_or_modified",
+      "trigger_notify_reduced",
     ];
 
     const { data: triggers, error } = await (adminClient as any).rpc(
