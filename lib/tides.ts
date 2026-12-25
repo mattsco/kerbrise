@@ -56,6 +56,15 @@ export const TIDE_YEARS: number[] = Object.keys(RAW_BY_YEAR)
   .map(Number)
   .sort((a, b) => a - b);
 
+/**
+ * Dernier jour ISO couvert par les coefficients : le 31 décembre de la dernière
+ * année (une année est toujours saisie entière, cf. garde-fou dev plus bas).
+ * Sert au contrôle « couverture données » de /admin/health (#33).
+ */
+export function tideCoefsCoverageEnd(): string {
+  return `${TIDE_YEARS[TIDE_YEARS.length - 1]}-12-31`;
+}
+
 /** "2025, 2026" — pour l'affichage direct (légende). */
 export const TIDE_YEARS_LABEL = TIDE_YEARS.join(", ");
 

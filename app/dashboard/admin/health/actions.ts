@@ -2,6 +2,14 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createServerClient } from "@supabase/ssr";
+import {
+  TIDE_COEFS_SOURCE,
+  TIDE_TIMES_SOURCE,
+  dataCoverageCheck,
+} from "@/lib/data-coverage";
+import { todayInParis } from "@/lib/dates";
+import { tideCoefsCoverageEnd } from "@/lib/tides";
+import { tideTimesCoverageEnd } from "@/lib/tides-times";
 
 export type HealthCheckResult = {
   name: string;
@@ -46,6 +54,34 @@ export async function getHealthStatus(): Promise<HealthReport> {
     detail: "online",
     duration_ms: 0,
   });
+
+  // 1b. data-coverage.* — marées committées offline, qui expirent à date connue
+  // (#33). Aucun réseau : placé avant les retours anticipés ci-dessous, pour
+  // rester visible même quand Supabase est injoignable. Deux lignes distinctes :
+  // horaires et coefs n'expirent pas ensemble.
+  const today = todayInParis();
+  const tideTimes = dataCoverageCheck(
+    TIDE_TIMES_SOURCE,
+    today,
+    tideTimesCoverageEnd()
+  );
+  const tideCoefs = dataCoverageCheck(
+    TIDE_COEFS_SOURCE,
+    today,
+    tideCoefsCoverageEnd()
+  );
+  results.push(
+    {
+      name: "data-coverage.tide_times",
+      status: tideTimes.status,
+      detail: tideTimes.detail,
+    },
+    {
+      name: "data-coverage.tide_coefs",
+      status: tideCoefs.status,
+      detail: tideCoefs.detail,
+    }
+  );
 
   // Préparer les clients
   let supabaseUserClient;
