@@ -54,6 +54,22 @@ export const TIDE_TIMES_YEARS: number[] = Object.keys(BY_YEAR)
   .map(Number)
   .sort((a, b) => a - b);
 
+/**
+ * Dernier jour ISO couvert par les horaires committés, ou null s'il n'y en a
+ * aucun. Calculé sur le max réel des clés (les dates ISO se comparent comme des
+ * chaînes), pas sur "<année>-12-31" : une année saisie en partie se voit.
+ * Sert au contrôle « couverture données » de /admin/health (#33).
+ */
+export function tideTimesCoverageEnd(): string | null {
+  let last: string | null = null;
+  for (const byDate of Object.values(BY_YEAR)) {
+    for (const iso of Object.keys(byDate)) {
+      if (last === null || iso > last) last = iso;
+    }
+  }
+  return last;
+}
+
 /** Horaires d'un jour donné (ISO), ou null si non couvert. Dégrade proprement. */
 export function getTideTimesDay(
   isoDate: string

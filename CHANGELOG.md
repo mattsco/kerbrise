@@ -87,6 +87,12 @@
 - **Page Health durcie** :
   - Ne **crashe plus** si `NEXT_PUBLIC_SUPABASE_URL` ou `SUPABASE_SERVICE_ROLE_KEY` manque : un guard pousse un check `fail` explicite au lieu de lever une exception (`createServerClient` qui plantait toute la page). Une page de diagnostic doit survivre à la panne qu'elle détecte.
   - Checks `pg_cron` / `triggers` / `vault` qui tombaient en permanence sur `warn` « non vérifiable » (ils interrogeaient les schémas internes `cron` / `information_schema` / `vault` via PostgREST, qui n'expose que `public`) → désormais via **RPC `public` SECURITY DEFINER** (`db/migrations/0006_health_checks.sql` : `health_cron_job`, `health_triggers`, `health_vault_secret`). Tant que la migration n'est pas appliquée, ils s'affichent en nouveau statut **`skip`** (neutre, gris) au lieu de polluer la bannière warnings.
+- **#33 — Contrôle « couverture données » dans `/admin/health`** (volet 1 de la spec `docs/specs/data-coverage-health.md`) : les marées committées expirent à date connue, et comme le repli est propre par design, la régression est silencieuse. Rien ne surveillait ces échéances ; celle du 31 décembre 2026 a été traitée six jours avant le bord. Deux lignes, `data-coverage.tide_times` et `data-coverage.tide_coefs`, affichent désormais le dernier jour couvert et les jours restants : **`ok` au-delà de 60 j, `warn` de 60 à 14 j, `fail` en dessous de 14 j ou une fois l'échéance dépassée**. Au 25 décembre 2026 : horaires couverts jusqu'au 30/11/2027 (340 j), coefs jusqu'au 31/12/2027 (371 j).
+  - `tideTimesCoverageEnd()` (`lib/tides-times.ts`) rend le **maximum réel des dates committées**, pas « année-12-31 » : c'est ce qui fait apparaître le 30 novembre 2027 plutôt qu'un 31 décembre trompeur. `tideCoefsCoverageEnd()` (`lib/tides.ts`) rend le 31 décembre de la dernière année.
+  - Statut et messages dans **`lib/data-coverage.ts`**, logique pure (la date du jour est passée en argument), **14 tests** : les trois statuts, les bornes exactes à 60 et 14 j, le dernier jour couvert, une échéance dépassée, un décompte à cheval sur un changement d'heure.
+  - Les deux lignes sont calculées **avant** les retours anticipés de la page (client Supabase ou variable d'environnement manquants) : elles ne dépendent d'aucun réseau et restent visibles quand la base ne répond pas.
+  - Première alerte attendue : **1ᵉʳ octobre 2027** pour les horaires si décembre 2027 n'est pas ajouté d'ici là, 1ᵉʳ novembre 2027 pour les coefs.
+  - Ni cron ni e-mail : la spec l'exclut, la page Health suffit.
 
 ### 📊 Stats
 

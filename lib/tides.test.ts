@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { TIDE_YEARS, TIDE_SCALE, getTideDay, tideLevel } from "./tides";
+import {
+  TIDE_YEARS,
+  TIDE_SCALE,
+  getTideDay,
+  tideCoefsCoverageEnd,
+  tideLevel,
+} from "./tides";
 
 describe("RAW_BY_YEAR — indexation par position (garde-fou dev promu en test)", () => {
   // L'accès aux coefs se fait par [mois][jour-1] : si un copier-coller ajoute
@@ -46,6 +52,16 @@ describe("RAW_BY_YEAR — indexation par position (garde-fou dev promu en test)"
         }
       }
     }
+  });
+});
+
+describe("tideCoefsCoverageEnd", () => {
+  it("rend le 31 décembre de la dernière année couverte", () => {
+    const lastYear = Math.max(...TIDE_YEARS);
+    expect(tideCoefsCoverageEnd()).toBe(`${lastYear}-12-31`);
+    // Ce jour-là est servi, le lendemain ne l'est plus.
+    expect(getTideDay(lastYear, 11, 31)).not.toBeNull();
+    expect(getTideDay(lastYear + 1, 0, 1)).toBeNull();
   });
 });
 

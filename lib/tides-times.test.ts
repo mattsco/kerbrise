@@ -6,6 +6,7 @@ import {
   upcomingTides,
   allTodayTides,
   timeToMinutes,
+  tideTimesCoverageEnd,
 } from "./tides-times";
 import { TIDE_TIMES_2026 } from "./data/tides-times-2026";
 import { TIDE_TIMES_2027 } from "./data/tides-times-2027";
@@ -101,6 +102,15 @@ describe.each(COMMITTED)(
     });
   }
 );
+
+describe("tideTimesCoverageEnd", () => {
+  it("rend le dernier jour réellement committé, pas le 31 décembre de la dernière année", () => {
+    expect(tideTimesCoverageEnd()).toBe(LAST_COVERED);
+    // Le jour rendu est servi, son lendemain ne l'est pas.
+    expect(getTideTimesDay(LAST_COVERED)).not.toBeNull();
+    expect(getOfflineTides(LAST_COVERED)!.days).toHaveLength(1);
+  });
+});
 
 describe("getTideTimesDay", () => {
   it("jour couvert → événements, jour hors données → null", () => {
