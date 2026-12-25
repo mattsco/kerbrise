@@ -100,6 +100,12 @@
 
 ### 🌊 Conditions
 
+- **#33 — Horaires de marée 2027** (rituel annuel, spec `docs/specs/data-coverage-health.md`) : `lib/data/tides-times-2027.ts` généré par `scripts/tides/generate.py` et enregistré dans `lib/tides-times.ts`. Sans lui, la bannière vacances, l'écran TRMNL et la page hors ligne passaient en mode dégradé le 1ᵉʳ janvier 2027, sans la moindre erreur visible.
+  - **Couvre le 1ᵉʳ janvier → 30 novembre 2027 (334 jours).** L'office de tourisme publie douze mois glissants : le 25 décembre 2026, la page va de décembre 2026 à novembre 2027, en français comme en anglais (les deux versions sont identiques cellule par cellule). **Décembre 2027 reste à ajouter** dès qu'il paraît, en janvier 2027.
+  - Validation intégrée du générateur : **646 coefs de pleine mer sur 646** identiques, dans l'ordre, à `RAW_BY_YEAR[2027]`. Aucune hauteur manquante.
+  - **`scripts/tides/html_to_raw.py`** (nouveau) : transcrit la page enregistrée vers le format brut, à la place du copier-coller de douze tables. Il ne calcule rien ; il refuse d'écrire si un jour de la semaine ne correspond pas à sa date ou si un mois a un trou. Contrôlé sur décembre 2026, que la page affiche encore : sortie identique à l'octet près au fichier brut déjà committé.
+  - Tests : intégrité paramétrée par année (2026 et 2027), passage du 31 décembre 2026 au 1ᵉʳ janvier 2027, dernier jour couvert. La borne de 2027 est écrite en dur au 30 novembre : le test échouera exprès quand décembre sera ajouté.
+  - **Pas fait** : le contrôle croisé de 3-4 grandes marées avec maree.info (à faire à la main) ; les coefs 2028 (étape 2 du rituel — `lib/data/coeff_tide/coeff_tide_saint_malo_2028.json` est une réponse d'erreur de la source, pas des données) ; le widget Garmin, dont `TideData.mc` reste figé sur 2026.
 - **Retrait de l'affichage temp. mer** (bannière dashboard + écran e-ink du salon) : la moyenne saisonnière statique était trop loin du réel et sans intérêt pour les users. Couche données (`lib/sea-temp.ts`) laissée en place — coût nul, réversible.
 
 ### 📺 TRMNL salon

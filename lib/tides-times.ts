@@ -13,6 +13,7 @@
 // l'année — normal, et c'est la bonne convention pour afficher « les marées du jour ».
 
 import { TIDE_TIMES_2026 } from "./data/tides-times-2026";
+import { TIDE_TIMES_2027 } from "./data/tides-times-2027";
 
 export type TideTimeEvent = {
   type: "PM" | "BM";
@@ -43,6 +44,9 @@ export type OfflineTides = {
 
 const BY_YEAR: Record<number, Record<string, readonly TideTimeEvent[]>> = {
   2026: TIDE_TIMES_2026,
+  // 2027 : janvier → novembre. La source publie 12 mois glissants ; décembre
+  // 2027 n'y paraît qu'en janvier 2027 (cf. scripts/tides/html_to_raw.py).
+  2027: TIDE_TIMES_2027,
 };
 
 /** Années couvertes par les horaires committés, triées. */
