@@ -4,7 +4,7 @@
 > **Type** : Fiabilité / monitoring
 > **Cible** : septembre–octobre 2026 — ⚠️ **échéance dure : 31/12/2026**
 > **Estimation** : ~1h (check santé) + ~1-2h/an (rituel données)
-> **Dernière MAJ** : 19 juillet 2026
+> **Dernière MAJ** : 25 décembre 2026 — horaires 2027 committés (janvier → novembre), volet 1 toujours à faire
 
 ## Problème
 
@@ -75,6 +75,14 @@ Checklist à dérouler chaque novembre (2026 : obligatoire ; ensuite : dès que 
 5. Vérifier que le check Health repasse `ok`.
 
 Les tests #34, s'ils existent, valident les points 3–4 automatiquement (cohérence coef PM ↔ horaires, format des heures).
+
+### Ce que le premier passage a appris (25 décembre 2026)
+
+- **Le rituel ne se boucle pas en novembre.** La source publie **douze mois glissants** à partir du mois courant : en novembre N elle s'arrête à octobre N+1, fin décembre N à novembre N+1. L'année N+1 n'y est complète qu'en **janvier N+1**. Le rituel se fait donc en deux temps : en décembre (janvier → novembre, ce qui suffit à passer le 1ᵉʳ janvier), puis en janvier pour décembre.
+- **Étape 1** : `scripts/tides/html_to_raw.py` transcrit la page enregistrée vers le fichier brut ; plus de copier-coller. Les versions française et anglaise de la page portent les mêmes données.
+- **Étape 2 non faite pour 2028** : l'origine des coefs de `RAW_BY_YEAR` n'est documentée nulle part dans le dépôt, et `lib/data/coeff_tide/coeff_tide_saint_malo_2028.json` contient une réponse d'erreur (« Wrong period requested »), pas des coefs. À reprendre en 2027 — les coefs couvrent jusqu'au 31/12/2027.
+- **Étape 4 non faite pour 2027** : contrôle croisé avec maree.info à faire à la main.
+- **Étape 5 sans objet** : le check Health (volet 1) n'existe pas encore.
 
 ## Hors périmètre
 

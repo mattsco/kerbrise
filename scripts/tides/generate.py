@@ -10,6 +10,9 @@ Refresh annuel (ex. 2027) :
   1. Ouvrir https://www.saint-malo-tourisme.co.uk/pack-your-bags/practical-information/tides/
   2. Copier les 12 tables mensuelles dans scripts/tides/tides-<ANNÉE>-raw.txt,
      en préfixant chaque mois par une ligne "MONTH=NN" (cf. le fichier 2026).
+     scripts/tides/html_to_raw.py le fait depuis la page enregistrée, sans
+     recopie à la main. ⚠️ La page publie 12 mois glissants : l'année N+1 n'y est
+     complète qu'en janvier N+1 (décembre manque avant).
   3. python3 scripts/tides/generate.py <ANNÉE>
   4. Ajouter TIDE_TIMES_<ANNÉE> dans le registre BY_YEAR de lib/tides-times.ts.
 
