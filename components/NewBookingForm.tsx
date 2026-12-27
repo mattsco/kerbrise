@@ -4,7 +4,10 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { daysBetween } from "@/lib/dates";
-import { overlapsSummerPeriod } from "@/lib/summer-priorities";
+import {
+  getPeriodRangeLabel,
+  overlapsSummerPeriod,
+} from "@/lib/summer-priorities";
 import {
   getPontsForRange,
   computeDemanderPontAdvisory,
@@ -144,6 +147,9 @@ export default function NewBookingForm({
   // Conflit avec une période d'été fixe (juillet/août)
   const summerConflict =
     start && end ? overlapsSummerPeriod(start, end) : null;
+  const summerConflictRange = summerConflict
+    ? getPeriodRangeLabel(Number(start.slice(0, 4)), summerConflict)
+    : null;
 
   const hasBlocker = overlapping.length > 0 || !!summerConflict;
 
@@ -159,7 +165,7 @@ export default function NewBookingForm({
 
     if (summerConflict) {
       setError(
-        `Cette plage chevauche la ${summerConflict.label} (${summerConflict.description}), réservée par rotation. Passe par le calendrier d'été pour réserver une période fixe.`
+        `Cette plage chevauche la ${summerConflict.label} (${summerConflictRange}), réservée par rotation. Passe par le calendrier d'été pour réserver une période fixe.`
       );
       return;
     }
@@ -255,7 +261,7 @@ export default function NewBookingForm({
       {/* Conflit période d'été */}
       {summerConflict && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900">
-          ⏳ <strong>{summerConflict.label}</strong> ({summerConflict.description}) est une période d&apos;été réservée par rotation. Tu ne peux pas la réserver via une demande classique — passe par le calendrier d&apos;été.
+          ⏳ <strong>{summerConflict.label}</strong> ({summerConflictRange}) est une période d&apos;été réservée par rotation. Tu ne peux pas la réserver via une demande classique — passe par le calendrier d&apos;été.
         </div>
       )}
 

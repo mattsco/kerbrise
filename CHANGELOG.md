@@ -9,6 +9,14 @@
 
 > Livré depuis la v1.3.0, pas encore taggé en version famille.
 
+### ☀️ Choix des périodes d'été
+
+Trois corrections avant les choix de l'été 2027.
+
+- **Un choix modifié reste un choix** : une période raccourcie redevenait « libre » (matching sur dates exactes). La famille suivante était bloquée et la première pouvait choisir deux fois. Nouvelle règle unique `findPeriodChoice` (`lib/summer-placeholders.ts`), partagée par le calendrier et le serveur. Clôt la question ouverte par #39 dans la roadmap.
+- **Attribution de la dernière période** : l'insertion pour la 3ᵉ famille partait avec la session du 2ᵉ chef, donc refusée par la RLS s'il n'est pas admin calendrier, et l'erreur était ignorée. Elle passe par le client service-role, après les contrôles serveur. En cas d'échec, l'écran le dit et l'erreur est journalisée.
+- **Dates affichées** : la page Règles et le formulaire de demande montraient les dates 2026 pour toutes les années. Champ statique `description` supprimé, `getPeriodRangeLabel` partout.
+
 ### 🌸 Fonctionnalités
 
 - **#37 — Mode hors ligne (PWA)** (spec `docs/specs/pwa-offline-minimal.md`) : Kerbrise était une PWA **installée** sans service worker — réseau coupé, écran d'erreur du navigateur. Or c'est précisément pendant une panne de wifi qu'on a besoin des marées, des poubelles ou du mot de passe de la box. La surface hors ligne **calque l'architecture en ligne** (`/hors-ligne`, `/hors-ligne/calendrier`, `/hors-ligne/a-propos`, `/hors-ligne/a-propos/regles`) : mêmes cartes, même ordre, un bandeau qui explique pourquoi les sections grisées attendent le réseau.

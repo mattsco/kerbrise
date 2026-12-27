@@ -25,6 +25,10 @@ import { addDays, parseLocalDate } from "./dates";
 
 export type { FamilyName };
 
+/**
+ * Les mois/jours ci-dessous ne valent que pour le modèle legacy (≤ 2026).
+ * Pour afficher les dates d'une période : getPeriodRangeLabel(year, period).
+ */
 export const SUMMER_PERIODS = [
   {
     id: 1,
@@ -33,8 +37,6 @@ export const SUMMER_PERIODS = [
     endMonth: 7,
     endDay: 19,
     label: "Période 1",
-    // ⚠️ description = legacy ≤2026 uniquement. Faux pour ≥2027 → getPeriodRangeLabel().
-    description: "29 juin → 19 juillet",
   },
   {
     id: 2,
@@ -43,7 +45,6 @@ export const SUMMER_PERIODS = [
     endMonth: 8,
     endDay: 9,
     label: "Période 2",
-    description: "20 juillet → 9 août",
   },
   {
     id: 3,
@@ -52,7 +53,6 @@ export const SUMMER_PERIODS = [
     endMonth: 8,
     endDay: 31,
     label: "Période 3",
-    description: "10 août → 31 août",
   },
 ] as const;
 
@@ -151,7 +151,7 @@ export function getPeriodDates(
 
 /**
  * Libellé lisible d'une période, calculé depuis ses VRAIES dates.
- * À utiliser à la place du champ statique `description` (faux pour ≥2027).
+ * Seule source pour l'affichage : les dates changent d'une année à l'autre.
  * Ex : "28 juin → 19 juillet".
  */
 export function getPeriodRangeLabel(

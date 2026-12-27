@@ -3,7 +3,7 @@
  *
  * Pour chaque année, on a 3 placeholders (Période 1, 2, 3) qui sont :
  * - "free" si aucune famille ne les a encore réservés
- * - "taken" si une famille a déjà une réservation approved sur cette période
+ * - "taken" si une famille a déjà choisi cette période (findPeriodChoice)
  *
  * Une famille peut réserver un placeholder libre si toutes les familles
  * plus prioritaires qu'elle ont déjà fait leur choix.
@@ -17,6 +17,7 @@ import {
   getFamilyPriority,
   type SummerPeriod,
 } from "./summer-priorities";
+import { sharedNights } from "./summer-adjacent";
 
 export type BookingMinimal = {
   start_date: string;
@@ -40,9 +41,48 @@ export type Placeholder = {
 };
 
 /**
+ * Le séjour qui vaut choix de cette période, ou null si elle est libre.
+ * Règle unique du tour de rôle, partagée par le calendrier (client) et par
+ * getSummerSnapshot (serveur).
+ *
+ * Un choix est créé aux dates exactes de la période, mais sa famille peut
+ * ensuite le modifier. Il doit rester un choix, sinon la famille suivante est
+ * bloquée et la première peut choisir deux fois. On retient donc un séjour :
+ *  - qui couvre au moins la moitié des nuits de la période, même `pending`
+ *    (une période rallongée repasse au vote sans cesser d'être choisie) ;
+ *  - ou, s'il est `approved`, dont au moins la moitié des nuits tombent dans la
+ *    période (période raccourcie, même à quelques jours).
+ * Un séjour de juin qui déborde d'une ou deux nuits n'est pas un choix.
+ */
+export function findPeriodChoice<
+  T extends { start_date: string; end_date: string; status: string },
+>(year: number, period: SummerPeriod, bookings: T[]): T | null {
+  const { start, end } = getPeriodDates(year, period);
+  const periodNights = sharedNights(start, end, start, end);
+
+  let best: { booking: T; nights: number } | null = null;
+  for (const booking of bookings) {
+    const { start_date, end_date, status } = booking;
+    if (status !== "approved" && status !== "pending") continue;
+
+    const nights = sharedNights(start_date, end_date, start, end);
+    const stayNights = sharedNights(start_date, end_date, start_date, end_date);
+    const isChoice =
+      nights > 0 &&
+      (nights * 2 >= periodNights ||
+        (status === "approved" && nights * 2 >= stayNights));
+
+    if (isChoice && (!best || nights > best.nights)) {
+      best = { booking, nights };
+    }
+  }
+  return best?.booking ?? null;
+}
+
+/**
  * Pour une année donnée, calcule l'état des 3 placeholders.
- * Un placeholder est "taken" si une famille a une réservation approved
- * qui couvre EXACTEMENT la période fixe.
+ * Un placeholder est "taken" si une famille a choisi la période
+ * (cf. findPeriodChoice).
  */
 export function computePlaceholdersForYear(
   year: number,
@@ -52,12 +92,7 @@ export function computePlaceholdersForYear(
   return SUMMER_PERIODS.map((period) => {
     const dates = getPeriodDates(year, period);
 
-    const matching = bookings.find(
-      (b) =>
-        b.status === "approved" &&
-        b.start_date === dates.start &&
-        b.end_date === dates.end
-    );
+    const matching = findPeriodChoice(year, period, bookings);
 
     if (matching) {
       return {

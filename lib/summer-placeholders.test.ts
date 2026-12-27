@@ -50,17 +50,30 @@ describe("computePlaceholdersForYear", () => {
     expect(placeholders[2].status).toBe("free");
   });
 
-  it("une résa pending ou aux dates inexactes ne prend PAS le placeholder", () => {
-    const dates = getPeriodDates(2026, SUMMER_PERIODS[0]);
-    const pending = computePlaceholdersForYear(2026, [
-      booking({ start_date: dates.start, end_date: dates.end, status: "pending" }),
-    ]);
-    expect(pending[0].status).toBe("free");
+  // Été 2027 : P1 = 28 juin → 19 juillet, P2 = 19 juillet → 9 août
+  const statuses = (start_date: string, end_date: string, status: "approved" | "pending" = "approved") =>
+    computePlaceholdersForYear(2027, [
+      booking({ start_date, end_date, status, family_name: "Antoine" }),
+    ]).map((p) => p.status);
 
-    const offByOne = computePlaceholdersForYear(2026, [
-      booking({ start_date: dates.start, end_date: "2026-07-18" }),
-    ]);
-    expect(offByOne[0].status).toBe("free");
+  it("un choix raccourci reste un choix, même réduit à une semaine", () => {
+    expect(statuses("2027-06-28", "2027-07-17")).toEqual(["taken", "free", "free"]);
+    expect(statuses("2027-07-05", "2027-07-12")).toEqual(["taken", "free", "free"]);
+  });
+
+  it("un choix rallongé reste un choix pendant son retour au vote", () => {
+    expect(statuses("2027-06-26", "2027-07-19", "pending")).toEqual(["taken", "free", "free"]);
+    // Déborde de 2 nuits sur P2 : P2 n'est pas choisie pour autant
+    expect(statuses("2027-06-28", "2027-07-21", "pending")).toEqual(["taken", "free", "free"]);
+  });
+
+  it("un séjour qui ne fait que déborder sur l'été n'est pas un choix", () => {
+    expect(statuses("2027-06-18", "2027-06-30")).toEqual(["free", "free", "free"]);
+    expect(statuses("2027-06-20", "2027-06-28")).toEqual(["free", "free", "free"]);
+  });
+
+  it("une courte demande en attente dans une période n'est pas un choix", () => {
+    expect(statuses("2027-07-01", "2027-07-04", "pending")).toEqual(["free", "free", "free"]);
   });
 });
 
@@ -102,6 +115,13 @@ describe("canFamilyReservePlaceholder — tour de rôle par priorité", () => {
     const p3 = canFamilyReservePlaceholder(stillFree, "Vincent", oneTaken);
     expect(p3.allowed).toBe(false);
     expect(p3.blockingFamily).toBe("Antoine");
+  });
+
+  it("la priorité 2 n'est pas bloquée si la priorité 1 a raccourci son choix", () => {
+    const shortened = computePlaceholdersForYear(2027, [
+      booking({ start_date: "2027-06-28", end_date: "2027-07-17", family_name: "Antoine" }),
+    ]);
+    expect(canFamilyReservePlaceholder(shortened[1], "Vincent", shortened).allowed).toBe(true);
   });
 
   it("un placeholder déjà pris n'est pas réservable", () => {
