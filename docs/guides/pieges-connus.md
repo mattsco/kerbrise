@@ -37,12 +37,14 @@ D'où deux comportements assumés :
 
 | Usage | Fonction | Matching |
 |---|---|---|
-| **Réserver** un placeholder d'été (#22a) | `getSummerSnapshot` (`lib/summer-state.ts`) | dates canoniques **exactes** |
+| **Réserver** un placeholder d'été (#22a) | `getSummerSnapshot` (`lib/summer-state.ts`) | `findPeriodChoice` : ≥ 50 % des nuits de la période, **ou** séjour approuvé dont ≥ 50 % des nuits sont dans la période |
 | **Reconnaître** qui occupe une période (règles advisory) | `buildPeriodHolders` (`lib/summer-adjacent.ts`) | **tolérant** : ≥ 50 % des nuits de la période |
 
-Pour *réserver* on veut les dates canoniques ; pour *reconnaître* on veut la
-réalité du terrain. Ne pas « harmoniser » les deux sans y réfléchir : passer la
-réservation en tolérant casserait l'attribution automatique de la 3ᵉ famille.
+Le choix est toujours **créé** aux dates canoniques, mais il doit rester un choix
+quand la famille le modifie ensuite : jusqu'en décembre 2026, le matching exact
+« libérait » une période raccourcie de deux jours et bloquait la famille
+suivante. Ne pas « harmoniser » les deux : une famille qui réduit sa période à
+une semaine a fait son choix, mais n'est plus contrainte en juin/septembre.
 
 Conséquence historique : entre #22d et #39, les lignes juin/septembre de
 `PriorityCard` ne se sont **jamais affichées** pour 2026 — silencieusement.

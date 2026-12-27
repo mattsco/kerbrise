@@ -1,8 +1,13 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { revalidatePath } from "next/cache";
-import { SUMMER_PERIODS, getPeriodDates } from "@/lib/summer-priorities";
+import {
+  SUMMER_PERIODS,
+  getPeriodDates,
+  type SummerPeriod,
+} from "@/lib/summer-priorities";
 import {
   getSummerSnapshot,
   checkPriorityToReserve,
@@ -14,7 +19,12 @@ import { requireAuthUser } from "@/lib/supabase/auth";
 import { friendlyDbError } from "@/lib/db-errors";
 
 type ReserveResult =
-  | { ok: true; autoAssigned: boolean }
+  | {
+      ok: true;
+      autoAssigned: boolean;
+      /** Famille restante dont l'attribution automatique a échoué. */
+      autoAssignFailedFor?: FamilyName;
+    }
   | { ok: false; error: string };
 
 /**
@@ -114,6 +124,7 @@ export async function reservePlaceholder(
   // 10. Auto-assignment : on re-snapshot pour voir l'état après notre insert
   const after = await getSummerSnapshot(year);
   let autoAssigned = false;
+  let autoAssignFailedFor: FamilyName | undefined;
 
   if (after.remainingFamilies.length === 1) {
     // Une seule famille n'a pas pické → on lui attribue la période restante
@@ -123,29 +134,18 @@ export async function reservePlaceholder(
     ).find((id) => after.periods[id].state === "free");
 
     if (freePeriod) {
-      const headInfo = await getFamilyHeadByName(lastFamily);
-      if (headInfo) {
-        const lastPeriod = SUMMER_PERIODS.find((p) => p.id === freePeriod)!;
-        const { start: lastStart, end: lastEnd } = getPeriodDates(
-          year,
-          lastPeriod
+      const lastPeriod = SUMMER_PERIODS.find((p) => p.id === freePeriod)!;
+      const assignError = await assignLastPeriod(year, lastPeriod, lastFamily);
+      if (assignError) {
+        // On ne rollback pas notre booking : la famille restante peut encore
+        // choisir elle-même. Mais on le dit, au lieu d'échouer en silence.
+        console.error(
+          `[été ${year}] attribution automatique de ${lastPeriod.label} à ${lastFamily} :`,
+          assignError
         );
-
-        const { error: autoError } = await supabase.from("bookings").insert({
-          start_date: lastStart,
-          end_date: lastEnd,
-          family_id: headInfo.familyId,
-          created_by: headInfo.headUserId,
-          status: "approved",
-          note: `Attribution automatique été ${year} - ${lastPeriod.label} (dernière période disponible)`,
-          is_admin_created: false,
-        });
-
-        if (!autoError) {
-          autoAssigned = true;
-        }
-        // Si erreur sur l'auto-assignment : on ne rollback pas notre booking,
-        // l'admin peut intervenir manuellement. On loggue.
+        autoAssignFailedFor = lastFamily;
+      } else {
+        autoAssigned = true;
       }
     }
   }
@@ -153,5 +153,38 @@ export async function reservePlaceholder(
   revalidatePath("/dashboard/calendrier");
   revalidatePath("/dashboard");
 
-  return { ok: true, autoAssigned };
+  return { ok: true, autoAssigned, autoAssignFailedFor };
+}
+
+/**
+ * Attribue la dernière période libre à la famille restante, au nom de son chef.
+ * Renvoie l'erreur, ou null si c'est fait.
+ *
+ * ⚠️ Client service-role : la RLS interdit à un membre d'insérer un séjour pour
+ * une AUTRE famille (sauf admin calendrier). À n'appeler qu'après les contrôles
+ * de reservePlaceholder ; ne pas exporter (ce serait une Server Action publique).
+ */
+async function assignLastPeriod(
+  year: number,
+  period: SummerPeriod,
+  familyName: FamilyName
+): Promise<unknown | null> {
+  const headInfo = await getFamilyHeadByName(familyName);
+  if (!headInfo) return "aucun chef de famille";
+
+  const { start, end } = getPeriodDates(year, period);
+  try {
+    const { error } = await createServiceClient().from("bookings").insert({
+      start_date: start,
+      end_date: end,
+      family_id: headInfo.familyId,
+      created_by: headInfo.headUserId,
+      status: "approved",
+      note: `Attribution automatique été ${year} - ${period.label} (dernière période disponible)`,
+      is_admin_created: false,
+    });
+    return error;
+  } catch (error) {
+    return error; // variables d'environnement manquantes
+  }
 }

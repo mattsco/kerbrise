@@ -2,10 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import {
   SUMMER_PERIODS,
   getYearPriorities,
-  getPeriodDates,
   type SummerPeriod,
 } from "./summer-priorities";
-import { FAMILIES, type FamilyName } from "./families";
+import type { FamilyName } from "./families";
+import { findPeriodChoice } from "./summer-placeholders";
 import { getSummerBookings } from "./data/bookings";
 
 export type PeriodStatus =
@@ -44,16 +44,12 @@ export async function getSummerSnapshot(
   // Fetch tous les bookings inclus dans l'été de cette année (juin→sept)
   const bookings = await getSummerBookings(supabase, year);
 
-  // Pour chaque période, on cherche si un booking matche pile ses dates
+  // Pour chaque période, on cherche le séjour qui vaut choix (même raccourci)
   const periods: Record<1 | 2 | 3, PeriodStatus> = {} as any;
   const pickedNames = new Set<string>();
 
   for (const period of SUMMER_PERIODS) {
-    const { start, end } = getPeriodDates(year, period);
-
-    const match = bookings.find(
-      (b) => b.start_date === start && b.end_date === end
-    );
+    const match = findPeriodChoice(year, period, bookings);
 
     if (match) {
       const familyName = match.family_name as FamilyName;

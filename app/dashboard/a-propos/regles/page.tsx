@@ -7,6 +7,8 @@ import {
   getYearPriorities,
   getFamilyPriority,
   getRelevantSummerYear,
+  getPeriodRangeLabel,
+  isSummerYearConfigured,
   SUMMER_PERIODS,
 } from "@/lib/summer-priorities";
 
@@ -106,7 +108,8 @@ const supabase = await createClient();
           <p className="text-sm text-slate-700 leading-relaxed">
             La période juillet/août est divisée en{" "}
             <strong>3 périodes fixes</strong> de 3 semaines, chaque famille
-            occupant une période :
+            occupant une période. Pour l'été{" "}
+            <strong>{relevantYear}</strong> :
           </p>
 
           <div className="space-y-2 mt-3">
@@ -118,7 +121,11 @@ const supabase = await createClient();
                 <span className="font-semibold text-slate-900 text-sm w-20 flex-shrink-0">
                   {p.label}
                 </span>
-                <span className="text-sm text-slate-600">{p.description}</span>
+                <span className="text-sm text-slate-600">
+                  {isSummerYearConfigured(relevantYear)
+                    ? getPeriodRangeLabel(relevantYear, p)
+                    : "dates pas encore votées"}
+                </span>
               </div>
             ))}
           </div>

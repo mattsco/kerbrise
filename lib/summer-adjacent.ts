@@ -157,7 +157,7 @@ export type PeriodHolders = { 1: string | null; 3: string | null };
  * Part minimale des nuits d'une période qu'un séjour doit couvrir pour que sa
  * famille en soit considérée détentrice.
  *
- * Le matching sur dates EXACTES (celui de getSummerSnapshot) ne tient pas face
+ * Un matching sur dates EXACTES ne tient pas face
  * aux données réelles : sur l'été 2026, 2 périodes sur 3 sont saisies à un jour
  * près (P1 le 28 au lieu du 29 juin, P3 jusqu'au 30 au lieu du 31 août). Ce
  * sont des vacances, personne n'est à un jour près — mais la contrainte
@@ -170,7 +170,7 @@ export type PeriodHolders = { 1: string | null; 3: string | null };
 const HOLDER_MIN_OVERLAP_RATIO = 0.5;
 
 /** Nombre de nuits communes à deux plages [start, end) — 0 si disjointes. */
-function sharedNights(
+export function sharedNights(
   aStart: string,
   aEnd: string,
   bStart: string,
@@ -199,14 +199,12 @@ export type SummerAdjacentState = {
  * la fenêtre de réservation de janvier.
  *
  * Matching TOLÉRANT (≥ HOLDER_MIN_OVERLAP_RATIO des nuits de la période), et
- * non sur les dates canoniques exactes comme getSummerSnapshot
- * (lib/summer-state.ts:54) : voir HOLDER_MIN_OVERLAP_RATIO. En cas d'égalité
+ * non sur les dates canoniques exactes : voir HOLDER_MIN_OVERLAP_RATIO. En cas d'égalité
  * plusieurs séjours, on retient celui qui recouvre le plus la période.
  *
- * ⚠️ Cette tolérance est délibérément LOCALE aux règles advisory. La
- * réservation d'une période (lib/summer-state.ts, #22a) garde le matching
- * exact : pour *réserver* un placeholder on veut les dates canoniques, pour
- * *reconnaître* qui occupe une période on veut la réalité du terrain.
+ * ⚠️ Ce n'est PAS la règle du tour de rôle (findPeriodChoice,
+ * lib/summer-placeholders.ts), plus large : une famille qui réduit sa période à
+ * une semaine a bien fait son choix, mais n'occupe plus vraiment la période.
  *
  * Seul un séjour `approved` compte (décision #39, cohérente avec #38).
  */

@@ -4,6 +4,7 @@ import {
   getYearPriorities,
   getFamilyPriority,
   getPeriodDates,
+  getPeriodRangeLabel,
   getRelevantSummerYear,
   isSummerYearConfigured,
   overlapsSummerPeriod,
@@ -122,6 +123,21 @@ describe("getPeriodDates — modèle pivot (≥ 2027, 21 jours, end = pivot)", (
 
   it("lève pour une année pivot sans date votée (on n'invente pas de période)", () => {
     expect(() => getPeriodDates(2030, P1)).toThrow(/2030/);
+  });
+});
+
+describe("getPeriodRangeLabel — dates affichées", () => {
+  it("suit l'année : 2027 n'affiche pas les dates de 2026", () => {
+    expect(SUMMER_PERIODS.map((p) => getPeriodRangeLabel(2026, p))).toEqual([
+      "29 juin → 19 juillet",
+      "20 juillet → 9 août",
+      "10 août → 31 août",
+    ]);
+    expect(SUMMER_PERIODS.map((p) => getPeriodRangeLabel(2027, p))).toEqual([
+      "28 juin → 19 juillet",
+      "19 juillet → 9 août",
+      "9 août → 30 août",
+    ]);
   });
 });
 

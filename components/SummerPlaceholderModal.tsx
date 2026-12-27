@@ -84,13 +84,16 @@ export default function SummerPlaceholderModal({
     setSuccess(
       result.autoAssigned
         ? "Réservation enregistrée ! La dernière période a été automatiquement attribuée à la famille restante."
+        : result.autoAssignFailedFor
+        ? `Réservation enregistrée ! ${result.autoAssignFailedFor} doit encore choisir la dernière période dans le calendrier.`
         : "Réservation enregistrée !"
     );
 
     setTimeout(() => {
       onClose();
       router.refresh();
-    }, 1500);
+      // Plus long s'il reste quelque chose à faire : il faut le temps de le lire.
+    }, result.autoAssignFailedFor ? 6000 : 1500);
   }
 
   return (
