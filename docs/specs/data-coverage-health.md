@@ -4,7 +4,7 @@
 > **Type** : Fiabilité / monitoring
 > **Cible** : septembre–octobre 2026 — ⚠️ **échéance dure : 31/12/2026**
 > **Estimation** : ~1h (check santé) + ~1-2h/an (rituel données)
-> **Dernière MAJ** : 25 décembre 2026 — horaires 2027 committés (janvier → novembre), volet 1 toujours à faire
+> **Dernière MAJ** : 25 décembre 2026 — horaires 2027 committés (janvier → novembre), volet 1 livré
 
 ## Problème
 
@@ -60,6 +60,13 @@ Le seuil `warn` à 60 j fait sonner l'alarme **début novembre** pour une expira
 
 Deux lignes distinctes (horaires / coefs) : elles n'expirent pas en même temps et ne se réapprovisionnent pas au même rythme.
 
+### Tel que livré (25 décembre 2026)
+
+- Les deux lignes s'appellent `data-coverage.tide_times` et `data-coverage.tide_coefs`. Statut et messages sont calculés par `dataCoverageCheck()` dans `lib/data-coverage.ts`, fonction pure testée dans `lib/data-coverage.test.ts` ; `health/actions.ts` ne fait que l'appeler avec `todayInParis()`.
+- Elles sont poussées avant les retours anticipés de la page (client Supabase ou variable d'environnement manquants) : sans réseau, elles restent visibles quand la base ne répond pas.
+- Bornes : 61 j → `ok`, 60 j → `warn`, 14 j → `warn`, 13 j → `fail`. Les jours restants comptent le dernier jour couvert : à 0, la donnée est encore servie aujourd'hui et le message dit « expirent ce soir ».
+- Le message `fail` a deux formes, selon que l'échéance est passée (« expirés depuis le … ») ou non (« expirent dans X j »). Un troisième cas, hors tableau, couvre l'absence totale de données.
+
 ### Pourquoi pas un cron / email
 
 La page Health suffit : le weekly digest et le checkpoint #28 garantissent qu'un admin passe sur l'app en novembre. Pas de nouveau canal de notification pour un événement annuel à date connue. Si l'expérience montre que le warn passe inaperçu, on branchera une ligne dans le weekly digest (liste des « pendings actionnables », cf. roadmap sept–oct) — pas avant.
@@ -82,7 +89,7 @@ Les tests #34, s'ils existent, valident les points 3–4 automatiquement (cohér
 - **Étape 1** : `scripts/tides/html_to_raw.py` transcrit la page enregistrée vers le fichier brut ; plus de copier-coller. Les versions française et anglaise de la page portent les mêmes données.
 - **Étape 2 non faite pour 2028** : l'origine des coefs de `RAW_BY_YEAR` n'est documentée nulle part dans le dépôt, et `lib/data/coeff_tide/coeff_tide_saint_malo_2028.json` contient une réponse d'erreur (« Wrong period requested »), pas des coefs. À reprendre en 2027 — les coefs couvrent jusqu'au 31/12/2027.
 - **Étape 4 non faite pour 2027** : contrôle croisé avec maree.info à faire à la main.
-- **Étape 5 sans objet** : le check Health (volet 1) n'existe pas encore.
+- **Étape 5** : le check Health (volet 1), livré le même jour, affiche `ok` — horaires jusqu'au 30/11/2027 (340 j), coefs jusqu'au 31/12/2027 (371 j).
 
 ## Hors périmètre
 
@@ -92,7 +99,7 @@ Les tests #34, s'ils existent, valident les points 3–4 automatiquement (cohér
 
 ## Critères de fait
 
-- [ ] `/admin/health` affiche 2 lignes « couverture données » avec les jours restants.
-- [ ] Le statut passe à `warn` sous 60 j, `fail` sous 14 j (testable en modifiant la date localement).
+- [x] `/admin/health` affiche 2 lignes « couverture données » avec les jours restants.
+- [x] Le statut passe à `warn` sous 60 j, `fail` sous 14 j — vérifié par les tests de `lib/data-coverage.test.ts`, pas en changeant la date de la machine.
 - [ ] Le rituel novembre est listé dans `ROADMAP.md` section sept–oct.
 - [ ] (Déc. 2026) `tides-times-2027.ts` committé, check `ok`, bannière janvier vérifiée en preview avec date simulée.
